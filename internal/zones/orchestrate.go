@@ -257,6 +257,8 @@ func (o *Orchestrator) CreateInCluster(ctx context.Context, actor Actor, in Crea
 		}
 	}
 
+	o.bindClusterTSIG(ctx, rec, zone.ID)
+
 	// --- Phase 4: notify and transfer -------------------------------------
 	if len(secondaries) > 0 {
 		if fresh, err := o.zones.ByID(ctx, zone.ID); err == nil {
@@ -398,6 +400,8 @@ func (o *Orchestrator) AddSecondary(ctx context.Context, actor Actor, zoneID, no
 	if _, err := o.zones.AddPlacement(ctx, zone.ID, node.ID, RoleSecondary); err != nil {
 		rec.Step(ctx, i18n.TC(ctx, "zones.create.step_store_placement"), node.ID, node.Name, err)
 	}
+
+	o.bindClusterTSIG(ctx, rec, zone.ID)
 
 	if fresh, err := o.zones.ByID(ctx, zone.ID); err == nil {
 		rec.Step(ctx, i18n.TC(ctx, "zones.create.step_notify_targets"), primaryNode.ID, primaryNode.Name,
@@ -751,16 +755,46 @@ func (o *Orchestrator) Discover(ctx context.Context) ([]Discovered, []string, er
 	return result, problems, nil
 }
 
+// ErrAdoptPrimaryMismatch means the zone's writable copy is not on the
+// primary of the chosen cluster.
+var ErrAdoptPrimaryMismatch = errors.New("zone primary is not the cluster primary")
+
 // Adopt takes an existing zone under management without changing any DNS data.
+//
+// The writable copy must already be on the cluster primary. A zone that lives
+// on a server outside the cluster is moved by adding that server to the
+// cluster, which copies and verifies its zones first.
 func (o *Orchestrator) Adopt(ctx context.Context, actor Actor, zoneName, clusterID string, mode string) (*Zone, error) {
-	zone, err := o.zones.Create(ctx, CreateInput{
-		Name: zoneName, ClusterID: clusterID, ManagementMode: mode,
-	})
+	nodeList, err := o.nodes.List(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	nodeList, err := o.nodes.List(ctx)
+	cluster, err := o.clusters.ByID(ctx, clusterID)
+	if err != nil {
+		return nil, err
+	}
+	var primaries []string
+	for _, node := range nodeList {
+		client, err := o.nodes.Client(node)
+		if err != nil {
+			continue
+		}
+		remote, err := client.Zone(ctx, zoneName)
+		if err != nil {
+			continue
+		}
+		if role := remote.PrimaryRole(); role == "primary" || role == "native" {
+			primaries = append(primaries, node.ID)
+		}
+	}
+	if len(primaries) > 0 && !contains(primaries, cluster.PrimaryNodeID) {
+		return nil, ErrAdoptPrimaryMismatch
+	}
+
+	zone, err := o.zones.Create(ctx, CreateInput{
+		Name: zoneName, ClusterID: clusterID, ManagementMode: mode,
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -835,6 +869,8 @@ func (o *Orchestrator) repairMastersWithCount(ctx context.Context, actor Actor, 
 	}
 
 	corrected := 0
+
+	o.bindClusterTSIG(ctx, rec, zone.ID)
 
 	for _, placement := range zone.Placements {
 		if placement.NodeID == primary.NodeID {

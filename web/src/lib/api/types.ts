@@ -112,6 +112,7 @@ export interface Cluster {
   node_ids: string[];
   primary_node_id: string;
   default_nameservers: string;
+  tsig_key_id?: string;
   remote?: boolean;
   remote_instance_name?: string;
   remote_origin_instance_uuid?: string;

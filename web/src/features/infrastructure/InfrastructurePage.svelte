@@ -261,7 +261,7 @@
 
   let tabs = $derived([
     { id: "nodes", label: t("terms.nodes"), count: nodes.length },
-    { id: "clusters", label: t("terms.cluster"), count: clusters.length },
+    { id: "clusters", label: t("terms.clusters"), count: clusters.length },
     ...(auth.isAdmin ? [{ id: "certificates", label: t("infrastructure.tab.api_security") }] : []),
   ]);
 </script>

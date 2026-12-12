@@ -9,23 +9,23 @@
   "account": {
     "display": {
       "autorefresh": "Auto-refresh",
-      "autorefresh_15": "every 15 s",
-      "autorefresh_30": "every 30 s",
-      "autorefresh_60": "every minute",
+      "autorefresh_15": "Every 15 s",
+      "autorefresh_30": "Every 30 s",
+      "autorefresh_60": "Every minute",
       "autorefresh_hint": "Reload overview and logs at this interval.",
-      "autorefresh_off": "off",
+      "autorefresh_off": "Off",
       "density": "Density",
-      "density_compact": "compact",
+      "density_compact": "Compact",
       "density_hint": "Compact shows more rows per screen.",
-      "density_normal": "normal",
+      "density_normal": "Normal",
       "device_only": "Applies to this device only and is stored locally in the browser.",
       "language": "Language",
       "language_hint": "Applies to this account in every browser.",
       "theme": "Theme",
-      "theme_dark": "dark",
+      "theme_dark": "Dark",
       "theme_hint": "Dark, light or follow the operating system.",
-      "theme_light": "light",
-      "theme_system": "system"
+      "theme_light": "Light",
+      "theme_system": "System"
     },
     "error": {
       "current_password_wrong": "the current password is not correct",
@@ -446,7 +446,8 @@
   "clusters": {
     "action": {
       "check": "Check cluster",
-      "create": "Create cluster"
+      "create": "Create cluster",
+      "synchronise": "Synchronise"
     },
     "check": {
       "findings_suffix": {
@@ -517,12 +518,15 @@
       "nodes": "Cluster nodes",
       "nodes_hint": "Nodes from other clusters are locked.",
       "primary": "Primary node",
-      "primary_hint": "Holds the writable copy. All other selected members become secondaries."
+      "primary_hint": "Holds the writable copy. All other selected members become secondaries.",
+      "primary_locked": "The cluster carries zones. Changing its primary is not available in this version; the zones would stay on the previous primary."
     },
     "join": {
       "adopt": "Adopt {zone}",
+      "adopt_confirm": "Copy these zones to the cluster primary; each is removed from its node only after the copy has been verified.",
       "already_member": "{node} already belongs to cluster {cluster}",
       "cluster_missing": "The cluster does not exist.",
+      "confirm_required": "Confirm the adoption of the listed zones first.",
       "done": "{node} is secondary of {cluster}, {count} zones adopted.",
       "error": {
         "adopt_failed": "the zone could not be adopted",
@@ -541,6 +545,8 @@
       "own_zones_finish": "{reason}. As a cluster secondary the node cannot keep them. Confirm adoption into the cluster or back up the zones elsewhere first.",
       "placement_failed": "Placement: {reason}",
       "precheck_failed": "The pre-check failed.",
+      "review_blocked": "The node cannot be added like this:",
+      "review_title": "Zones of their own on the nodes to be added: {count}",
       "same_zones": "zones with the same name on both sides: {names}",
       "same_zones_finish": "{reason}. They are not overwritten automatically — it must be decided which of the two copies applies.",
       "step_copy_checked": "{zone}: copy fully verified",
@@ -581,7 +587,12 @@
     "sync": {
       "already_there": "already present there",
       "configuration": "Configuration {node}",
+      "confirm_title": "Synchronise {name}",
       "decisions_suffix": " {count} findings need a decision.",
+      "done": "Cluster synchronised.",
+      "fact_repairs": "missing secondary zones, master addresses, notification targets, transfer permissions and TSIG; lagging secondaries are asked to transfer",
+      "fact_repairs_label": "Repaired",
+      "fact_unchanged": "zone content, observed zones and anything that needs a decision between two copies",
       "foreign_zone": "{node} carries the zone {zone}, which does not belong to the cluster ({role})",
       "foreign_zone_title": "Foreign zone",
       "foreign_zone_untouched": "{finding} — it is not touched: Zoneforge cannot decide whether it is an artefact or valuable data.",
@@ -604,6 +615,7 @@
       "step_secondary_added": "Secondary added: {zone} on {node}",
       "step_tsig_on": "TSIG on {node}",
       "step_tsig_present": "TSIG present on {node}",
+      "step_tsig_zone": "TSIG for {zone}",
       "transfer_settings": "Transfer settings: {subject}",
       "transfer_triggered": "Transfer triggered: {zone} on {node} ({observed} instead of {expected})",
       "transfers_triggered": "{count} transfers triggered",
@@ -615,10 +627,23 @@
       "zone_observed": "{zone} belongs to the cluster but is set to observed and was not aligned. Switch it to managed so that synchronisation includes it."
     },
     "tsig": {
+      "action_disable": "Switch off",
+      "action_enable": "Switch on",
       "description": "Transfer protection for {cluster}",
-      "disabled_note": "Transfer protection switched off. The keys stay on the nodes; the zones no longer require them.",
+      "disable_fact_keys": "the key itself on the nodes; remove it under Nodes if no longer needed",
+      "disable_fact_zones": "the key is released from every managed zone of the cluster",
+      "disable_title": "Switch off transfer security",
+      "disabled_note": "Transfer security switched off. The key stays installed on the nodes; the zones no longer use it.",
+      "disabled_partial": "Transfer protection switched off, but not every zone could be released: {reason}",
       "distribution_failed": "The key is stored, but distribution failed: {reason}",
-      "no_primary": "No primary is set for this cluster. The key is created there."
+      "enable_fact_after": "the cluster is synchronised: key on every member, bound to every managed zone",
+      "enable_fact_key": "the HMAC-SHA256 key “cluster-{name}” is created on the primary, or reused if it already exists",
+      "enable_title": "Switch on transfer security",
+      "enabled": "Transfer security switched on.",
+      "no_primary": "No primary is set for this cluster. The key is created there.",
+      "section_hint": "With a cluster key, zone transfers between the members are signed. The key is installed on every member and bound to every managed zone.",
+      "state_off": "Off",
+      "state_on": "Active"
     }
   },
   "common": {
@@ -1590,6 +1615,22 @@
       "empty": "No sign-in attempts recorded.",
       "filter_all": "all attempts",
       "filter_failed": "failed only",
+      "reason": {
+        "account_disabled": "Account disabled",
+        "local_not_permitted": "Local sign-in not permitted",
+        "locked_out": "Temporarily locked",
+        "passkey": "Passkey",
+        "password": "Password",
+        "recovery_code": "Recovery code",
+        "second_factor_requested": "Password correct, second factor requested",
+        "sso": "Single sign-on",
+        "unknown_user": "Unknown account",
+        "wrong_password": "Wrong password",
+        "wrong_second_factor": "Wrong second factor"
+      },
+      "result": {
+        "challenge": "Code requested"
+      },
       "search": "Search sign-ins …"
     },
     "system": {
@@ -2204,11 +2245,11 @@
     "connections_tab": "Connections & API – {tab}",
     "infrastructure_tab": "Nodes & clusters – {tab}",
     "logs_tab": "Logs – {tab}",
-    "record_edit": "Zones – edit record",
-    "record_search": "Zones – record search",
+    "record_edit": "Zones – Edit record",
+    "record_search": "Zones – Record search",
     "settings_tab": "Settings – {tab}",
-    "templates": "Zones – templates",
-    "users_groups": "Users – groups"
+    "templates": "Zones – Templates",
+    "users_groups": "Users – Groups"
   },
   "passkeys": {
     "error": {
@@ -2696,6 +2737,10 @@
       "title": "Record already exists"
     },
     "count_of": "{shown} of {total} records",
+    "count_total": {
+      "one": "{count} record",
+      "other": "{count} records"
+    },
     "empty": "No records.",
     "empty_zone": "This zone contains no records yet.",
     "error": {
@@ -3764,6 +3809,7 @@
   "terms": {
     "certificate": "Certificate",
     "cluster": "Cluster",
+    "clusters": "Clusters",
     "dnssec": "DNSSEC",
     "identity_provider": "Identity provider",
     "key": "Key",
@@ -3838,12 +3884,15 @@
       "install_failed": "Installation failed.",
       "install_failed_on": "Key could not be installed on {node}",
       "name_empty": "the key name must not be empty",
-      "no_material": "the node returned no key material"
+      "name_taken_on": "{node} already has a different key named {name}. Remove or rename it there first.",
+      "no_material": "the node returned no key material",
+      "not_installed_on": "key {name} is not installed on this node"
     },
     "explanation": "Without TSIG, zone transfers are protected by the sender address only. The key must be present on all nodes involved.",
     "field": {
       "algorithm": "Algorithm",
       "installed_on": "Installed on",
+      "key": "Key",
       "missing_on": "missing on: {nodes}"
     },
     "installed_nowhere": "nowhere",
@@ -4053,10 +4102,13 @@
     },
     "adopt": {
       "action": "Adopt zone",
+      "button": "Adopt",
       "cluster_required": "An adopted zone must be assigned to a cluster.",
       "done": "{name} adopted, observed only for now.",
       "failed": "Adoption failed.",
-      "hint": "The existing zone is only observed at first. Choose the cluster it belongs to.",
+      "hint": "The existing zone is only observed at first; nothing changes on the name servers. Choose the cluster it belongs to. Later, “Manage with Zoneforge” in the zone's Manage menu hands it over.",
+      "no_matching_cluster": "No cluster has this zone's server as its primary. Add the server to a cluster (Nodes & clusters → Edit cluster); its own zones are copied to the cluster and verified there.",
+      "primary_mismatch": "The writable copy of this zone is not on the primary of the chosen cluster. Add its server to the cluster instead (Nodes & clusters → Edit cluster); its zones are copied over and verified.",
       "title": "Adopt {name}"
     },
     "assign": {
@@ -4214,6 +4266,21 @@
       "detected": "Detected",
       "not_removed": "Zoneforge does not remove them by itself, because a freshly installed node and an intended deletion look the same from here.",
       "title": "This zone no longer exists on its primary."
+    },
+    "mode": {
+      "action_manage": "Manage with Zoneforge",
+      "action_observe": "Observe only",
+      "manage_after": "Records and SOA can be edited; synchronisation and repair include the zone.",
+      "manage_now": "Nothing changes on the name servers. “Force zone sync again” aligns the secondaries.",
+      "manage_title": "Manage {zone} with Zoneforge",
+      "managed_done": "Zone is now managed by Zoneforge.",
+      "observe_after": "Zoneforge only checks and reports; records and SOA cannot be changed here.",
+      "observe_now": "Zone data on the name servers stays as it is.",
+      "observe_title": "Observe {zone} only",
+      "observed_badge": "Observed only",
+      "observed_done": "Zone is now observed only.",
+      "observed_title": "Zoneforge watches and reports this zone but does not change it on the name servers.",
+      "right_now": "Right now"
     },
     "move": {
       "current_cluster_suffix": " – current cluster",

@@ -87,12 +87,13 @@
       router.go("/dashboard", { replace: true });
     } catch (caught) {
       if (caught instanceof ApiError && caught.code === "totp_required") {
+        // The password was right; only the second factor is missing.
         needsCode = true;
         error = t("auth.login.code_required");
       } else {
         error = caught instanceof Error ? caught.message : t("auth.error.sign_in_failed");
+        password = "";
       }
-      password = "";
     } finally {
       busy = false;
     }

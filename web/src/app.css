@@ -1553,8 +1553,10 @@ td.action-row { min-width: max-content; }
 /* --- Links and sortable column heads ---------------------------------------- */
 /* Nothing is underlined; links are recognised by their colour. */
 a, a:hover, button, button:hover { text-decoration: none; }
+a:not(.btn) { color: var(--accent); }
+a:not(.btn):hover { color: var(--text); }
 
-.sort { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; font-weight: 600; white-space: nowrap; }
+.sort { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; font-weight: 600; white-space: nowrap; }
 .sort.current, .sort:hover { color: var(--accent); }
 
 /* --- Language ------------------------------------------------------------- */

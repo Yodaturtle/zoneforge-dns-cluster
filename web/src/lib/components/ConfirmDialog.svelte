@@ -13,6 +13,8 @@
     cancelLabel?: string;
     danger?: boolean;
     busy?: boolean;
+    /** Keeps the confirmation unavailable without showing a busy state. */
+    disabled?: boolean;
     onconfirm: () => void;
     oncancel: () => void;
     children?: Snippet;
@@ -20,7 +22,7 @@
 
   let {
     open = $bindable(), title, facts = [], warning, confirmLabel,
-    cancelLabel = t("common.action.cancel"), danger = false, busy = false,
+    cancelLabel = t("common.action.cancel"), danger = false, busy = false, disabled = false,
     onconfirm, oncancel, children,
   }: Props = $props();
 </script>
@@ -33,7 +35,7 @@
   {cancelLabel}
   {danger}
   {busy}
-  {onconfirm}
+  onconfirm={disabled ? undefined : onconfirm}
   {oncancel}
 >
   {#if children}

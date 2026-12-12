@@ -255,14 +255,36 @@ func (s *Server) handleClusterTSIG(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
+		// Unbind the key from every zone of the cluster, so transfers no
+		// longer require it. The key stays installed on the nodes.
+		var problems []string
+		if clusterZones, err := s.deps.Zones.ListByCluster(r.Context(), clusterID); err == nil {
+			for _, zone := range clusterZones {
+				if zone.ManagementMode != zones.ModeManaged {
+					continue
+				}
+				nodeIDs := make([]string, 0, len(zone.Placements))
+				for _, placement := range zone.Placements {
+					nodeIDs = append(nodeIDs, placement.NodeID)
+				}
+				for _, problem := range s.deps.TSIG.ClearZone(r.Context(), zone.Name, nodeIDs) {
+					problems = append(problems, zone.Display()+" · "+problem)
+				}
+			}
+		} else {
+			problems = append(problems, err.Error())
+		}
+
 		s.audit(r, audit.Event{
 			Action: "cluster.tsig_disabled", ObjectType: "cluster", ObjectID: clusterID,
 			ObjectLabel: cluster.Name,
 		})
 
-		writeJSON(w, http.StatusOK, map[string]any{
-			"note": i18n.TC(r.Context(), "clusters.tsig.disabled_note"),
-		})
+		note := i18n.TC(r.Context(), "clusters.tsig.disabled_note")
+		if len(problems) > 0 {
+			note = i18n.TC(r.Context(), "clusters.tsig.disabled_partial", i18n.P{"reason": strings.Join(problems, "; ")})
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"note": note, "problems": problems})
 		return
 	}
 
@@ -273,6 +295,23 @@ func (s *Server) handleClusterTSIG(w http.ResponseWriter, r *http.Request) {
 	}
 
 	keyID := req.KeyID
+	if keyID == "" {
+		name := strings.TrimSpace(req.Name)
+		if name == "" {
+			name = "cluster-" + strings.ToLower(cluster.Name)
+		}
+
+		// Switching on again reuses the key of the same name instead of
+		// failing on it.
+		if existing, err := s.deps.TSIG.List(r.Context()); err == nil {
+			for _, key := range existing {
+				if strings.EqualFold(key.Name, name) {
+					keyID = key.ID
+					break
+				}
+			}
+		}
+	}
 	if keyID == "" {
 		name := strings.TrimSpace(req.Name)
 		if name == "" {
@@ -799,6 +838,11 @@ func (s *Server) handleAdoptZone(w http.ResponseWriter, r *http.Request) {
 		if errors.Is(err, zones.ErrNameTaken) {
 			writeError(w, r, http.StatusConflict, "already_managed",
 				i18n.TC(r.Context(), "api.error.already_managed"))
+			return
+		}
+		if errors.Is(err, zones.ErrAdoptPrimaryMismatch) {
+			writeError(w, r, http.StatusUnprocessableEntity, "adopt_primary_mismatch",
+				i18n.TC(r.Context(), "zones.adopt.primary_mismatch"))
 			return
 		}
 		writeError(w, r, http.StatusUnprocessableEntity, "adopt_failed", err.Error())

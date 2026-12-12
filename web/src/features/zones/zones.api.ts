@@ -14,6 +14,7 @@ export interface ZoneListResult {
 
 export interface DiscoveredZone {
   name: string;
+  node_ids: string[];
   node_names: string[];
   roles: string[];
 }

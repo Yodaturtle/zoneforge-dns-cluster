@@ -7,6 +7,7 @@ package zones
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -132,20 +133,8 @@ func (o *Orchestrator) syncClusterZone(
 		}
 	}
 
-	// 3. Bind TSIG per zone when the cluster has a key.
-	if cluster.TSIGKeyID != "" && o.tsig != nil {
-		var secondaries []string
-		for _, nodeID := range members {
-			if nodeID != cluster.PrimaryNodeID {
-				secondaries = append(secondaries, nodeID)
-			}
-		}
-
-		if _, err := o.tsig.AssignToZone(ctx, cluster.TSIGKeyID, zone.Name,
-			cluster.PrimaryNodeID, secondaries); err != nil {
-			rec.Note(ctx, zone.Display(), i18n.TC(ctx, "clusters.sync.tsig_assignment", i18n.P{"reason": err.Error()}))
-		}
-	}
+	// 3. TSIG is bound by the master repair above (bindClusterTSIG), so
+	//    every path that sets up or repairs secondaries applies it the same way.
 
 	// 4. Trigger a transfer where the secondary lags behind.
 	//
@@ -255,4 +244,55 @@ func (o *Orchestrator) reportForeignZones(
 			report.NeedsDecision = append(report.NeedsDecision, i18n.TC(ctx, "clusters.sync.foreign_zone_untouched", i18n.P{"finding": finding}))
 		}
 	}
+}
+
+// bindClusterTSIG installs the cluster key on every node that carries the
+// zone and binds it to the zone: accepted for transfers on the primary, used
+// for pulling on the secondaries. Without a cluster key nothing happens.
+//
+// It runs before transfers are triggered, so the first pull of a new
+// secondary is already signed.
+func (o *Orchestrator) bindClusterTSIG(ctx context.Context, rec *operations.Recorder, zoneID string) {
+	if o.tsig == nil {
+		return
+	}
+	zone, err := o.zones.ByID(ctx, zoneID)
+	if err != nil || zone.ClusterID == "" || zone.ManagementMode != ModeManaged {
+		return
+	}
+	cluster, err := o.clusters.ByID(ctx, zone.ClusterID)
+	if err != nil || cluster.TSIGKeyID == "" {
+		return
+	}
+
+	var problems []string
+	primaryID := ""
+	var secondaries []string
+	for _, placement := range zone.Placements {
+		if err := o.tsig.InstallOn(ctx, cluster.TSIGKeyID, placement.NodeID); err != nil {
+			problems = append(problems, err.Error())
+		}
+		if placement.Role == RolePrimary {
+			primaryID = placement.NodeID
+		} else {
+			secondaries = append(secondaries, placement.NodeID)
+		}
+	}
+
+	// Binding is all or nothing: a node that lacks the key, or holds a
+	// different one under its name, would break transfers once the zone
+	// requires it. Unbound, transfers keep working by address.
+	if len(problems) == 0 {
+		found, err := o.tsig.AssignToZone(ctx, cluster.TSIGKeyID, zone.Name, primaryID, secondaries)
+		problems = append(problems, found...)
+		if err != nil {
+			problems = append(problems, err.Error())
+		}
+	}
+
+	var stepErr error
+	if len(problems) > 0 {
+		stepErr = errors.New(i18n.TC(ctx, "clusters.sync.tsig_assignment", i18n.P{"reason": strings.Join(problems, "; ")}))
+	}
+	rec.Step(ctx, i18n.TC(ctx, "clusters.sync.step_tsig_zone", i18n.P{"zone": zone.Display()}), "", "", stepErr)
 }

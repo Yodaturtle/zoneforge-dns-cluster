@@ -190,3 +190,30 @@ func TestCreateZoneSetsSOAEditAPI(t *testing.T) {
 		t.Error("SOA-EDIT-API must not be set through the PowerDNS metadata endpoint")
 	}
 }
+
+// Every path that sets up or repairs secondaries binds the cluster key before
+// it triggers a transfer; otherwise a new secondary pulls unsigned from a
+// primary that expects a signature.
+func TestSecondaryPathsBindClusterTSIG(t *testing.T) {
+	checks := map[string]int{"orchestrate.go": 3, "restore.go": 1}
+	for file, want := range checks {
+		source, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatalf("source not readable: %v", err)
+		}
+		if got := strings.Count(string(source), "o.bindClusterTSIG(ctx, rec, zone.ID)"); got < want {
+			t.Errorf("%s binds TSIG %d times, want at least %d", file, got, want)
+		}
+	}
+	for _, file := range []string{"orchestrate.go", "clustersync.go", "restore.go", "join.go", "membership.go"} {
+		source, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatalf("source not readable: %v", err)
+		}
+		for _, kind := range []string{"TSIG-ALLOW-AXFR", "AXFR-MASTER-TSIG"} {
+			if strings.Contains(string(source), kind) {
+				t.Errorf("%s mentions %s; PowerDNS refuses it on the metadata endpoint", file, kind)
+			}
+		}
+	}
+}

@@ -1,0 +1,3 @@
+-- 0040_instance_name_setting (down)
+--
+-- Nothing to undo: the stored name is the one the instance already had.

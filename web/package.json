@@ -2,7 +2,7 @@
   "name": "zoneforge-web",
   "private": true,
   "type": "module",
-  "version": "0.70.1",
+  "version": "0.70.2",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

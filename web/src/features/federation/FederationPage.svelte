@@ -488,7 +488,7 @@
 <ConfirmDialog bind:open={deleteOpen} title={t("federation.disconnect.title")} danger confirmLabel={t("federation.disconnect.action")} facts={[[t("federation.disconnect.important"), t("federation.disconnect.confirm_required")], [t("federation.disconnect.offline_not_deleted"), t("federation.disconnect.offline_kept")], [t("common.state.kept"), t("federation.disconnect.audit_kept")]]} onconfirm={() => { const id = deleteId; deleteOpen = false; deleteId = ""; void federationApi.deleteConnection(id).then(() => { toasts.ok(t("federation.message.disconnected")); return load(); }).catch((error) => toasts.error(error instanceof Error ? error.message : t("federation.error.disconnect_not_confirmed"))); }} oncancel={() => { deleteOpen = false; deleteId = ""; }} />
 
 <style>
-  .federation-page { display: grid; gap: 1.6rem; }
+  .federation-page { display: grid; align-content: start; }
   .connection-metrics { margin-bottom: .2rem; }
   .form-card { display: grid; gap: 1rem; }
   .form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }

@@ -284,6 +284,46 @@ func TestSetSOAEditAPIUsesZoneEndpoint(t *testing.T) {
 	}
 }
 
+// PowerDNS rejects TSIG-ALLOW-AXFR and AXFR-MASTER-TSIG on the metadata
+// endpoint ("Unsupported metadata kind"), so bindings go through the zone.
+func TestSetZoneTSIGUsesZoneFields(t *testing.T) {
+	var gotMethod, gotPath string
+	var gotBody map[string]any
+
+	client, _ := fakeNode(t, func(w http.ResponseWriter, r *http.Request) {
+		gotMethod = r.Method
+		gotPath = r.URL.EscapedPath()
+		gotBody = nil
+		if err := json.NewDecoder(r.Body).Decode(&gotBody); err != nil {
+			t.Fatalf("decoding request body: %v", err)
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+
+	if err := client.SetZoneTSIG(context.Background(), "example.org", []string{"transfer-key."}, nil); err != nil {
+		t.Fatalf("SetZoneTSIG primary: %v", err)
+	}
+	if gotMethod != http.MethodPut || gotPath != "/api/v1/servers/localhost/zones/example.org." {
+		t.Errorf("request = %s %s, want PUT on the zone", gotMethod, gotPath)
+	}
+	if ids, ok := gotBody["master_tsig_key_ids"].([]any); !ok || len(ids) != 1 || ids[0] != "transfer-key." {
+		t.Errorf("master_tsig_key_ids = %#v", gotBody["master_tsig_key_ids"])
+	}
+	if _, present := gotBody["slave_tsig_key_ids"]; present {
+		t.Errorf("secondary field must stay untouched: %#v", gotBody)
+	}
+
+	if err := client.SetZoneTSIG(context.Background(), "example.org", nil, []string{"transfer-key."}); err != nil {
+		t.Fatalf("SetZoneTSIG secondary: %v", err)
+	}
+	if ids, ok := gotBody["slave_tsig_key_ids"].([]any); !ok || len(ids) != 1 {
+		t.Errorf("slave_tsig_key_ids = %#v", gotBody["slave_tsig_key_ids"])
+	}
+	if _, present := gotBody["master_tsig_key_ids"]; present {
+		t.Errorf("primary field must stay untouched: %#v", gotBody)
+	}
+}
+
 func TestStatisticsExcludesRingsAndDecodesScalarItems(t *testing.T) {
 	var gotPath, gotIncludeRings string
 

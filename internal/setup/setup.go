@@ -164,6 +164,15 @@ func (s *Service) Complete(ctx context.Context, in CompleteInput) (*users.User, 
 		return nil, fmt.Errorf("initialising private targets: %w", err)
 	}
 
+	// The setting carries the same name, so the settings page and
+	// notifications show what the sidebar shows.
+	if _, err := tx.ExecContext(ctx,
+		`INSERT INTO settings (key, value, updated_at, updated_by) VALUES ('instance.name', ?, ?, ?)
+		 ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by`,
+		name, now, user.Username); err != nil {
+		return nil, fmt.Errorf("storing instance name: %w", err)
+	}
+
 	if in.Language != "" {
 		if _, err := tx.ExecContext(ctx,
 			`INSERT INTO settings (key, value, updated_at, updated_by) VALUES ('ui.language', ?, ?, ?)

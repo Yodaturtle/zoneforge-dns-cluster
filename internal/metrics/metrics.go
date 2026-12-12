@@ -671,7 +671,11 @@ func (s *Store) Describe(ctx context.Context) (string, error) {
 	if count == 0 {
 		return i18n.TC(ctx, "metrics.no_samples"), nil
 	}
-	return i18n.TC(ctx, "metrics.samples_since", i18n.P{"count": count, "since": oldest}), nil
+	since := oldest
+	if parsed, err := time.Parse(time.RFC3339Nano, oldest); err == nil {
+		since = parsed.UTC().Format("2006-01-02 15:04") + " UTC"
+	}
+	return i18n.TC(ctx, "metrics.samples_since", i18n.P{"count": count, "since": since}), nil
 }
 
 func format(t time.Time) string { return t.UTC().Format("2006-01-02T15:04:05.000Z") }

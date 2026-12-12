@@ -64,6 +64,52 @@ func (c *Client) ImportTSIGKey(ctx context.Context, name, algorithm, secret stri
 	return &key, nil
 }
 
+// TSIGKeySecret reads one key including its secret, to tell whether a key of
+// the same name on a node is the same key.
+func (c *Client) TSIGKeySecret(ctx context.Context, keyID string) (*TSIGKey, error) {
+	var key TSIGKey
+	path := c.path("servers", c.serverID, "tsigkeys", keyID)
+	if err := c.do(ctx, http.MethodGet, path, nil, &key); err != nil {
+		return nil, err
+	}
+	return &key, nil
+}
+
+// FindTSIGKey returns the key with this name on the node, or nil.
+func (c *Client) FindTSIGKey(ctx context.Context, name string) (*TSIGKey, error) {
+	keys, err := c.TSIGKeys(ctx)
+	if err != nil {
+		return nil, err
+	}
+	wanted := strings.TrimSuffix(strings.ToLower(strings.TrimSpace(name)), ".")
+	for i := range keys {
+		if strings.TrimSuffix(strings.ToLower(keys[i].Name), ".") == wanted {
+			return &keys[i], nil
+		}
+	}
+	return nil, nil
+}
+
+// SetZoneTSIG binds TSIG keys to a zone. PowerDNS refuses the kinds
+// TSIG-ALLOW-AXFR and AXFR-MASTER-TSIG on its metadata endpoint; the zone
+// fields are the supported way. allowTransfer lists the keys a primary accepts
+// for outgoing transfers, pullWith the keys a secondary uses when pulling.
+// A nil list leaves that field unchanged. Values are key IDs of this node.
+func (c *Client) SetZoneTSIG(ctx context.Context, zoneName string, allowTransfer, pullWith []string) error {
+	body := map[string]any{}
+	if allowTransfer != nil {
+		body["master_tsig_key_ids"] = allowTransfer
+	}
+	if pullWith != nil {
+		body["slave_tsig_key_ids"] = pullWith
+	}
+	if len(body) == 0 {
+		return nil
+	}
+	path := c.path("servers", c.serverID, "zones", normalize.FQDN(zoneName))
+	return c.do(ctx, http.MethodPut, path, body, nil)
+}
+
 func (c *Client) DeleteTSIGKey(ctx context.Context, keyID string) error {
 	path := c.path("servers", c.serverID, "tsigkeys", keyID)
 	return c.do(ctx, http.MethodDelete, path, nil, nil)
@@ -82,18 +128,10 @@ func (c *Client) ZoneMetadata(ctx context.Context, zoneName, kind string) ([]str
 	return entry.Metadata, nil
 }
 
-// SetZoneMetadata replaces one metadata entry. This is how TSIG is bound to a
-// zone: TSIG-ALLOW-AXFR on the primary, AXFR-MASTER-TSIG on the secondary.
+// SetZoneMetadata replaces one metadata entry, for example ALSO-NOTIFY or
+// ALLOW-AXFR-FROM. TSIG bindings use SetZoneTSIG instead.
 func (c *Client) SetZoneMetadata(ctx context.Context, zoneName, kind string, values []string) error {
 	body := map[string]any{"kind": kind, "metadata": values}
 	path := c.path("servers", c.serverID, "zones", normalize.FQDN(zoneName), "metadata", kind)
 	return c.do(ctx, http.MethodPut, path, body, nil)
 }
-
-// Metadata kinds Zoneforge uses.
-const (
-	// MetaAllowAXFR names the TSIG key a primary accepts for transfers.
-	MetaAllowAXFR = "TSIG-ALLOW-AXFR"
-	// MetaMasterTSIG names the key a secondary uses when pulling.
-	MetaMasterTSIG = "AXFR-MASTER-TSIG"
-)

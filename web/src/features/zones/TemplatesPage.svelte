@@ -267,7 +267,7 @@
                   {#if auth.isAdmin}
                     <td class="right template-actions" onclick={(event) => event.stopPropagation()}>
                       <button type="button" class="btn secondary small" onclick={() => openValue(entry)}>{t("common.action.edit")}</button>
-                      <button type="button" class="btn ghost small" onclick={() => (deleteTarget = { kind: "value", id: entry.id, name: entry.name })}>{t("common.action.delete")}</button>
+                      <button type="button" class="btn danger small" onclick={() => (deleteTarget = { kind: "value", id: entry.id, name: entry.name })}>{t("common.action.delete")}</button>
                     </td>
                   {/if}
                 </tr>
@@ -313,7 +313,7 @@
                   {#if auth.isAdmin}
                     <td class="right template-actions" onclick={(event) => event.stopPropagation()}>
                       <button type="button" class="btn secondary small" onclick={() => openSet(entry)}>{t("common.action.edit")}</button>
-                      <button type="button" class="btn ghost small" onclick={() => (deleteTarget = { kind: "set", id: entry.id, name: entry.name })}>{t("common.action.delete")}</button>
+                      <button type="button" class="btn danger small" onclick={() => (deleteTarget = { kind: "set", id: entry.id, name: entry.name })}>{t("common.action.delete")}</button>
                     </td>
                   {/if}
                 </tr>

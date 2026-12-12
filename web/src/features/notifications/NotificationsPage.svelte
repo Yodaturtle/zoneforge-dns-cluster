@@ -133,7 +133,7 @@
     emailEditingId = target.id;
     emailName = target.name;
     emailRecipients = target.recipients.join("\n");
-    emailSelected = [...target.events];
+    emailSelected = [...(target.events ?? [])];
     emailModalOpen = true;
   }
 
@@ -289,7 +289,7 @@
 
   let visibleEmailTargets = $derived.by(() => {
     const needle = filter.trim().toLowerCase();
-    return emailSort.apply(needle ? emailTargets.filter((target) => [target.name, target.recipients.join(" "), target.events.join(" "), target.last_status]
+    return emailSort.apply(needle ? emailTargets.filter((target) => [target.name, target.recipients.join(" "), (target.events ?? []).join(" "), target.last_status]
       .some((value) => value.toLowerCase().includes(needle))) : emailTargets);
   });
 
@@ -310,10 +310,10 @@
     return status ? logStatusTone(status as LogStatus) : "neutral";
   }
 
-  function eventText(selectedEvents: string[] | string): string {
+  function eventText(selectedEvents: string[] | string | null | undefined): string {
     const values = Array.isArray(selectedEvents)
       ? selectedEvents
-      : selectedEvents.split(",").filter(Boolean);
+      : (selectedEvents ?? "").split(",").filter(Boolean);
     if (values.length === 0) return t("common.filter.all_lower");
     return values.map((event) => EVENT_LABELS[event] ?? event).join(", ");
   }

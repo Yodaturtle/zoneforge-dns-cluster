@@ -55,6 +55,7 @@ func TestAuthLogEntryWords(t *testing.T) {
 		{"success", "single sign-on", authlog.AuthSuccess, "sso"},
 		{"failure", "wrong password", authlog.AuthFailed, "wrong_password"},
 		{"failure", "wrong second factor", authlog.MFAFailed, "wrong_second_factor"},
+		{"challenge", "second factor requested", authlog.MFARequired, "second_factor_missing"},
 		{"failure", "locked out", authlog.AuthLocked, "rate_limited"},
 	}
 	for _, c := range cases {

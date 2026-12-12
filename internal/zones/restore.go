@@ -249,6 +249,8 @@ func (o *Orchestrator) Restore(ctx context.Context, actor Actor, zoneID string) 
 			client.Retrieve(ctx, zone.Name))
 	}
 
+	o.bindClusterTSIG(ctx, rec, zone.ID)
+
 	rec.Step(ctx, i18n.TC(ctx, "zones.create.step_notify"), primaryNode.ID, primaryNode.Name,
 		primaryClient.Notify(ctx, zone.Name))
 

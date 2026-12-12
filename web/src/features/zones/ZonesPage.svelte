@@ -278,9 +278,17 @@
     nodes: (entry) => entry.node_names.join(", "),
   }, "name");
 
+  // Only a cluster whose primary already holds the writable copy can adopt a
+  // zone; anything else would leave the zone outside its own cluster.
+  function adoptable(entry: DiscoveredZone | null, cluster: { primary_node_id: string }): boolean {
+    if (!entry) return false;
+    const primaries = entry.node_ids.filter((_, index) => entry.roles[index] === "primary" || entry.roles[index] === "native");
+    return primaries.length === 0 || primaries.includes(cluster.primary_node_id);
+  }
+
   function openAdopt(entry: DiscoveredZone) {
     adoptEntry = entry;
-    adoptClusterId = clusters[0]?.id ?? "";
+    adoptClusterId = clusters.find((cluster) => !cluster.remote && adoptable(entry, cluster))?.id ?? "";
     adoptOpen = true;
   }
 
@@ -351,6 +359,19 @@
       </div>
     {/if}
 
+    <SearchField bind:value={filter} placeholder={t("zones.search.placeholder")}
+               count={filter.trim()
+          ? t("zones.count_of", { shown: visible.length, total: zones.length })
+          : `${t("zones.local_count", { count: localZoneCount })} · ${t("zones.remote.count", { count: remoteZoneCount })}`} />
+
+    {#if auth.isAdmin}
+      <div class="list-primary-action">
+        <button type="button" class="btn primary" onclick={() => (createOpen = true)}>
+          {t("zones.action.create")}
+        </button>
+      </div>
+    {/if}
+
     {#if auth.hasGlobalZoneAccess}
       <div class="bulk-bar" data-testid="zone-selection">
         <span>{selection.size === 1 ? t("zones.selection.one") : t("zones.selection.count", { count: selection.size })}</span>
@@ -365,19 +386,6 @@
             {t("common.action.clear_selection")}
           </button>
         </div>
-      </div>
-    {/if}
-
-    <SearchField bind:value={filter} placeholder={t("zones.search.placeholder")}
-               count={filter.trim()
-          ? t("zones.count_of", { shown: visible.length, total: zones.length })
-          : `${t("zones.local_count", { count: localZoneCount })} · ${t("zones.remote.count", { count: remoteZoneCount })}`} />
-
-    {#if auth.isAdmin}
-      <div class="list-primary-action">
-        <button type="button" class="btn primary" onclick={() => (createOpen = true)}>
-          {t("zones.action.create")}
-        </button>
       </div>
     {/if}
 
@@ -500,7 +508,7 @@
                         title={clusters.length === 0 ? t("zones.discovered.create_cluster_first") : undefined}
                         onclick={() => openAdopt(entry)}
                       >
-                        {t("common.action.apply")}
+                        {t("zones.adopt.button")}
                       </button>
                     {/if}
                   </td>
@@ -519,21 +527,27 @@
 <Modal
   bind:open={adoptOpen}
   title={adoptEntry ? t("zones.adopt.title", { name: adoptEntry.name }) : t("zones.adopt.action")}
-  confirmLabel={t("common.action.apply")}
-  busy={adopting || !adoptClusterId}
-  onconfirm={confirmAdopt}
+  confirmLabel={t("zones.adopt.button")}
+  busy={adopting}
+  onconfirm={adoptClusterId ? confirmAdopt : undefined}
   oncancel={() => { adoptOpen = false; adoptEntry = null; }}
 >
   <p class="section-hint">
     {t("zones.adopt.hint")}
   </p>
-  <Field label={t("terms.cluster")}>
-    <select bind:value={adoptClusterId}>
-      {#each clusters as cluster (cluster.id)}
-        <option value={cluster.id}>{cluster.name}</option>
-      {/each}
-    </select>
-  </Field>
+  {#if adoptClusterId}
+    <Field label={t("terms.cluster")}>
+      <select bind:value={adoptClusterId}>
+        {#each clusters.filter((cluster) => !cluster.remote) as cluster (cluster.id)}
+          <option value={cluster.id} disabled={!adoptable(adoptEntry, cluster)}>
+            {cluster.name}{adoptable(adoptEntry, cluster) ? "" : t("zones.move.other_primary_suffix")}
+          </option>
+        {/each}
+      </select>
+    </Field>
+  {:else}
+    <p class="message warn">{t("zones.adopt.no_matching_cluster")}</p>
+  {/if}
 </Modal>
 
 <CreateZoneModal

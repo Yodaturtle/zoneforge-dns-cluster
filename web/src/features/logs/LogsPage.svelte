@@ -73,6 +73,31 @@
   let listFilter = $state("");
 
 
+  const LOGIN_REASONS: Record<string, string> = {
+    "": "logs.sign_ins.reason.password",
+    "passkey": "logs.sign_ins.reason.passkey",
+    "recovery code used": "logs.sign_ins.reason.recovery_code",
+    "single sign-on": "logs.sign_ins.reason.sso",
+    "second factor requested": "logs.sign_ins.reason.second_factor_requested",
+    "wrong second factor": "logs.sign_ins.reason.wrong_second_factor",
+    "wrong password": "logs.sign_ins.reason.wrong_password",
+    "unknown user": "logs.sign_ins.reason.unknown_user",
+    "locked out": "logs.sign_ins.reason.locked_out",
+    "account disabled": "logs.sign_ins.reason.account_disabled",
+    "local login not permitted for this account": "logs.sign_ins.reason.local_not_permitted",
+  };
+
+  function loginStatus(result: string): StatusView {
+    if (result === "success") return { label: t("common.state.successful"), tone: "ok" };
+    if (result === "challenge") return { label: t("logs.sign_ins.result.challenge"), tone: "neutral" };
+    return { label: t("common.state.failed"), tone: "warn" };
+  }
+
+  function loginReason(event: LoginEvent): string {
+    const key = LOGIN_REASONS[event.reason ?? ""];
+    return key ? t(key) : (event.reason || "—");
+  }
+
   function auditStatus(result: string): StatusView {
     return result === "success"
       ? { label: t("common.state.successful"), tone: "ok" }
@@ -124,8 +149,8 @@
   const loginSort = new TableSort<LoginEvent>({
     time: (event) => event.occurred_at,
     account: (event) => event.username,
-    result: (event) => event.result === "success",
-    reason: (event) => event.reason,
+    result: (event) => toneRank(loginStatus(event.result).tone),
+    reason: (event) => loginReason(event),
     ip: (event) => event.client_ip,
     client: (event) => client(event.user_agent),
   }, "time", ["time"]);
@@ -198,9 +223,9 @@
   let visibleLogins = $derived.by(() => {
     const needle = loginQuery.trim().toLowerCase();
     return loginSort.apply(logins.filter((event) => {
-      if (loginFilter === "failed" && event.result === "success") return false;
+      if (loginFilter === "failed" && event.result !== "failure") return false;
       if (!needle) return true;
-      return [event.username, event.result, event.reason, event.client_ip, event.user_agent]
+      return [event.username, loginStatus(event.result).label, loginReason(event), event.client_ip, event.user_agent]
         .some((value) => (value ?? "").toLowerCase().includes(needle));
     }));
   });
@@ -327,12 +352,9 @@
                 <td><TimeAgo value={event.occurred_at} /></td>
                 <td class="cell-primary">{event.username || "—"}</td>
                 <td>
-                  <StatusBadge
-                    label={event.result === "success" ? t("common.state.successful") : t("common.state.failed")}
-                    tone={event.result === "success" ? "ok" : "warn"}
-                  />
+                  <StatusBadge label={loginStatus(event.result).label} tone={loginStatus(event.result).tone} />
                 </td>
-                <td class="secondary cell-sub">{event.reason || "—"}</td>
+                <td class="secondary cell-sub">{loginReason(event)}</td>
                 <td class="mono">{event.client_ip}</td>
                 <td class="secondary cell-sub">{client(event.user_agent)}</td>
               </tr>

@@ -231,7 +231,7 @@
 <p class="muted small">
   {(query.trim() || selectedTypes.size > 0)
     ? t("records.count_of", { shown: visible.length, total: records.length })
-    : `${records.length} ${records.length === 1 ? t("terms.record") : t("terms.records")}`}
+    : t("records.count_total", { count: records.length })}
 </p>
 
 {#if loading}

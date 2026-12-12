@@ -1,0 +1,1 @@
+-- Nothing to undo: the old wording carries no extra information.

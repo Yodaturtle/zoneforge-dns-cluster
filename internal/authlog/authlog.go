@@ -26,6 +26,7 @@ const (
 	AuthFailed        = "auth_failed"
 	AuthLocked        = "auth_locked"
 	MFAFailed         = "mfa_failed"
+	MFARequired       = "mfa_required"
 	PasskeyFailed     = "passkey_failed"
 	ResetTokenInvalid = "reset_token_invalid"
 	APIKeyInvalid     = "api_key_invalid"

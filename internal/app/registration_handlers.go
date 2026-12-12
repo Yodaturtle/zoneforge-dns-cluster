@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -92,7 +93,11 @@ func (s *Server) handleZoneRegistration(w http.ResponseWriter, r *http.Request) 
 			writeError(w, r, http.StatusNotFound, "registration_not_found",
 				i18n.TC(r.Context(), "api.error.registration_not_found"))
 		default:
-			writeError(w, r, http.StatusBadGateway, "registration_lookup_failed", err.Error())
+			// The cause (network, proxy, registry) belongs in the log; the
+			// interface shows one plain sentence.
+			s.log.Warn("registration lookup failed", slog.String("zone", zoneName), slog.String("error", err.Error()))
+			writeError(w, r, http.StatusBadGateway, "registration_lookup_failed",
+				i18n.TC(r.Context(), "registration.error.load_failed_long"))
 		}
 		return
 	}

@@ -250,7 +250,7 @@ export function setClusterTSIG(clusterId: string, input: {
   key_id?: string;
   name?: string;
 }) {
-  return api.post<{ key_id?: string; operation?: Operation; note?: string }>(
+  return api.post<{ key_id?: string; operation?: Operation; note?: string; problems?: string[] }>(
     `/api/v1/clusters/${clusterId}/tsig`, input);
 }
 

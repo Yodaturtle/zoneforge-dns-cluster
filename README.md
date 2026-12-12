@@ -46,17 +46,17 @@ tells you when one of the servers was missed. Zoneforge automates this part:
   its zones are copied to the cluster primary, verified, and only then removed
   from the source.
 - **Transfer security in one place.** A TSIG key belongs to the cluster.
-  Zoneforge installs it on every member and binds it to every zone.
+  Zoneforge installs it on every member and binds it to every zone, including
+  zones and members added later.
 - **Drift detection.** Serials, roles and placements are checked continuously.
   A secondary that never completed a transfer, a zone missing on one node or
   two servers that both believe they are primary are reported – the last case
-  is never "repaired" automatically.
+  is never "repaired" automatically. There is deliberately no automatic
+  failover.
 - **Repair and synchronisation.** Missing secondary zones, wrong master
   addresses, missing notification targets and pending transfers can be fixed
   per zone or for a whole cluster. Whatever would decide between two versions
   of zone content is left to a person.
-- **Planned change of primary.** The writable copy of a zone can be moved to
-  another node in ordered steps. There is deliberately no automatic failover.
 - **Snapshots and restore.** Zone content is kept as zone files whenever the
   serial changes, so a zone that disappeared from its primary can be rebuilt
   from a secondary or from the latest snapshot.

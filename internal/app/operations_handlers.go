@@ -1,12 +1,14 @@
 package app
 
 import (
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
 
 	"zoneforge/internal/audit"
+	"zoneforge/internal/dns/dnssec"
 	"zoneforge/internal/dns/probe"
 	"zoneforge/internal/i18n"
 	"zoneforge/internal/mail"
@@ -268,6 +270,7 @@ func (s *Server) handleZoneDNSSEC(w http.ResponseWriter, r *http.Request) {
 		s.nodeError(w, r, primary.nodeName, err)
 		return
 	}
+	s.rememberDNSSECState(r, zone.ID, status.State)
 	writeJSON(w, http.StatusOK, map[string]any{"dnssec": status})
 }
 
@@ -299,6 +302,9 @@ func (s *Server) handleEnableDNSSEC(w http.ResponseWriter, r *http.Request) {
 	})
 
 	status, _ := s.deps.DNSSEC.Inspect(r.Context(), primary.client, zone.Name)
+	if status != nil {
+		s.rememberDNSSECState(r, zone.ID, status.State)
+	}
 
 	writeJSON(w, http.StatusOK, map[string]any{
 		"dnssec": status,
@@ -338,7 +344,16 @@ func (s *Server) handleDisableDNSSEC(w http.ResponseWriter, r *http.Request) {
 		Message:     disableNote(safe),
 	})
 
+	s.rememberDNSSECState(r, zone.ID, dnssec.Unsigned)
 	writeJSON(w, http.StatusOK, map[string]string{"status": "unsigned"})
+}
+
+// rememberDNSSECState keeps the state shown in zone lists in step with what
+// the primary reported. A failure only leaves the list behind; it is logged.
+func (s *Server) rememberDNSSECState(r *http.Request, zoneID, state string) {
+	if err := s.deps.Zones.SetDNSSECState(r.Context(), zoneID, state); err != nil {
+		s.log.Warn("storing DNSSEC state", slog.String("zone", zoneID), slog.String("error", err.Error()))
+	}
 }
 
 func disableNote(safe bool) string {

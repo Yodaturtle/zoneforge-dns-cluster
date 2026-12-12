@@ -9,23 +9,23 @@
   "account": {
     "display": {
       "autorefresh": "Automatisch aktualisieren",
-      "autorefresh_15": "alle 15 s",
-      "autorefresh_30": "alle 30 s",
-      "autorefresh_60": "jede Minute",
+      "autorefresh_15": "Alle 15 s",
+      "autorefresh_30": "Alle 30 s",
+      "autorefresh_60": "Jede Minute",
       "autorefresh_hint": "Übersicht und Logs in diesem Takt neu laden.",
-      "autorefresh_off": "aus",
+      "autorefresh_off": "Aus",
       "density": "Dichte",
-      "density_compact": "kompakt",
+      "density_compact": "Kompakt",
       "density_hint": "Kompakt zeigt mehr Zeilen pro Bildschirm.",
-      "density_normal": "normal",
+      "density_normal": "Normal",
       "device_only": "Gilt nur für dieses Gerät und wird lokal im Browser gespeichert.",
       "language": "Sprache",
       "language_hint": "Gilt für dieses Konto in jedem Browser.",
-      "theme": "Thema",
-      "theme_dark": "dunkel",
+      "theme": "Darstellung",
+      "theme_dark": "Dunkel",
       "theme_hint": "Dunkel, hell oder dem Betriebssystem folgen.",
-      "theme_light": "hell",
-      "theme_system": "wie das System"
+      "theme_light": "Hell",
+      "theme_system": "Wie das System"
     },
     "error": {
       "current_password_wrong": "das aktuelle Passwort ist nicht korrekt",
@@ -446,7 +446,8 @@
   "clusters": {
     "action": {
       "check": "Cluster prüfen",
-      "create": "Cluster anlegen"
+      "create": "Cluster anlegen",
+      "synchronise": "Synchronisieren"
     },
     "check": {
       "findings_suffix": {
@@ -517,12 +518,15 @@
       "nodes": "Cluster-Nodes",
       "nodes_hint": "Nodes aus anderen Clustern sind gesperrt.",
       "primary": "Primary-Node",
-      "primary_hint": "Hält die schreibbare Kopie. Alle anderen ausgewählten Mitglieder werden Secondaries."
+      "primary_hint": "Hält die schreibbare Kopie. Alle anderen ausgewählten Mitglieder werden Secondaries.",
+      "primary_locked": "Der Cluster trägt Zonen. Ein Wechsel des Primary ist in dieser Version nicht möglich; die Zonen blieben auf dem bisherigen Primary."
     },
     "join": {
       "adopt": "Übernahme {zone}",
+      "adopt_confirm": "Diese Zonen auf den Cluster-Primary kopieren; jede wird erst nach geprüfter Kopie vom Node entfernt.",
       "already_member": "{node} gehört bereits zum Cluster {cluster}",
       "cluster_missing": "Der Cluster existiert nicht.",
+      "confirm_required": "Zuerst die Übernahme der aufgeführten Zonen bestätigen.",
       "done": "{node} ist Secondary von {cluster}, {count} Zonen übernommen.",
       "error": {
         "adopt_failed": "die Zone konnte nicht übernommen werden",
@@ -541,6 +545,8 @@
       "own_zones_finish": "{reason}. Als Cluster-Secondary kann der Node sie nicht behalten. Übernahme in den Cluster bestätigen oder die Zonen vorher anderweitig sichern.",
       "placement_failed": "Platzierung: {reason}",
       "precheck_failed": "Die Vorprüfung ist fehlgeschlagen.",
+      "review_blocked": "Der Node kann so nicht hinzugefügt werden:",
+      "review_title": "Eigene Zonen auf den hinzuzufügenden Nodes: {count}",
       "same_zones": "gleichnamige Zonen auf beiden Seiten: {names}",
       "same_zones_finish": "{reason}. Sie werden nicht automatisch überschrieben — welche der beiden Kopien gilt, muss entschieden werden.",
       "step_copy_checked": "{zone}: Kopie vollständig geprüft",
@@ -581,7 +587,12 @@
     "sync": {
       "already_there": "liegt dort bereits",
       "configuration": "Konfiguration {node}",
+      "confirm_title": "{name} synchronisieren",
       "decisions_suffix": " {count} Befunde brauchen eine Entscheidung.",
+      "done": "Cluster synchronisiert.",
+      "fact_repairs": "fehlende Secondary-Zonen, Master-Adressen, Benachrichtigungsziele, Transferfreigaben und TSIG; zurückliegende Secondaries werden zum Transfer aufgefordert",
+      "fact_repairs_label": "Wird repariert",
+      "fact_unchanged": "Zoneninhalte, beobachtete Zonen und alles, was eine Entscheidung zwischen zwei Kopien braucht",
       "foreign_zone": "{node} trägt die Zone {zone}, die nicht zum Cluster gehört ({role})",
       "foreign_zone_title": "Fremde Zone",
       "foreign_zone_untouched": "{finding} — sie wird nicht angetastet: ob es ein Artefakt oder wertvolle Daten sind, kann Zoneforge nicht entscheiden.",
@@ -604,6 +615,7 @@
       "step_secondary_added": "Secondary ergänzt: {zone} auf {node}",
       "step_tsig_on": "TSIG auf {node}",
       "step_tsig_present": "TSIG auf {node} vorhanden",
+      "step_tsig_zone": "TSIG für {zone}",
       "transfer_settings": "Transfereinstellungen: {subject}",
       "transfer_triggered": "Transfer angestoßen: {zone} auf {node} ({observed} statt {expected})",
       "transfers_triggered": "{count} Transfers angestoßen",
@@ -615,10 +627,23 @@
       "zone_observed": "{zone} gehört zum Cluster, steht aber auf beobachtet und wurde nicht angeglichen. Auf verwaltet umstellen, damit die Synchronisation sie einbezieht."
     },
     "tsig": {
+      "action_disable": "Ausschalten",
+      "action_enable": "Einschalten",
       "description": "Transfersicherung für {cluster}",
-      "disabled_note": "Transfersicherung abgeschaltet. Die Schlüssel bleiben auf den Nodes liegen; die Zonen verlangen sie nicht mehr.",
+      "disable_fact_keys": "der Schlüssel selbst auf den Nodes; bei Bedarf unter Nodes entfernen",
+      "disable_fact_zones": "der Schlüssel wird von jeder verwalteten Zone des Clusters gelöst",
+      "disable_title": "Transfersicherung ausschalten",
+      "disabled_note": "Transfersicherung abgeschaltet. Der Schlüssel bleibt auf den Nodes installiert; die Zonen verwenden ihn nicht mehr.",
+      "disabled_partial": "Transfersicherung abgeschaltet, aber nicht jede Zone konnte gelöst werden: {reason}",
       "distribution_failed": "Der Schlüssel ist hinterlegt, die Verteilung ist aber fehlgeschlagen: {reason}",
-      "no_primary": "Für diesen Cluster ist kein Primary festgelegt. Der Schlüssel entsteht dort."
+      "enable_fact_after": "der Cluster wird synchronisiert: Schlüssel auf jedem Mitglied, an jede verwaltete Zone gebunden",
+      "enable_fact_key": "der HMAC-SHA256-Schlüssel „cluster-{name}“ wird auf dem Primary erzeugt oder, falls vorhanden, wiederverwendet",
+      "enable_title": "Transfersicherung einschalten",
+      "enabled": "Transfersicherung eingeschaltet.",
+      "no_primary": "Für diesen Cluster ist kein Primary festgelegt. Der Schlüssel entsteht dort.",
+      "section_hint": "Mit einem Cluster-Schlüssel werden Zonentransfers zwischen den Mitgliedern signiert. Der Schlüssel wird auf jedem Mitglied installiert und an jede verwaltete Zone gebunden.",
+      "state_off": "Aus",
+      "state_on": "Aktiv"
     }
   },
   "common": {
@@ -1590,6 +1615,22 @@
       "empty": "Keine Anmeldeversuche aufgezeichnet.",
       "filter_all": "alle Versuche",
       "filter_failed": "nur fehlgeschlagene",
+      "reason": {
+        "account_disabled": "Konto deaktiviert",
+        "local_not_permitted": "Lokale Anmeldung nicht erlaubt",
+        "locked_out": "Vorübergehend gesperrt",
+        "passkey": "Passkey",
+        "password": "Passwort",
+        "recovery_code": "Wiederherstellungscode",
+        "second_factor_requested": "Passwort korrekt, zweiter Faktor angefordert",
+        "sso": "Single Sign-on",
+        "unknown_user": "Unbekanntes Konto",
+        "wrong_password": "Falsches Passwort",
+        "wrong_second_factor": "Falscher zweiter Faktor"
+      },
+      "result": {
+        "challenge": "Code angefordert"
+      },
       "search": "Anmeldungen durchsuchen …"
     },
     "system": {
@@ -2696,6 +2737,10 @@
       "title": "Record bereits vorhanden"
     },
     "count_of": "{shown} von {total} Records",
+    "count_total": {
+      "one": "{count} Record",
+      "other": "{count} Records"
+    },
     "empty": "Keine Records.",
     "empty_zone": "Diese Zone enthält noch keine Records.",
     "error": {
@@ -3764,6 +3809,7 @@
   "terms": {
     "certificate": "Zertifikat",
     "cluster": "Cluster",
+    "clusters": "Cluster",
     "dnssec": "DNSSEC",
     "identity_provider": "Identity Provider",
     "key": "Schlüssel",
@@ -3838,12 +3884,15 @@
       "install_failed": "Die Installation ist fehlgeschlagen.",
       "install_failed_on": "Schlüssel konnte auf {node} nicht installiert werden",
       "name_empty": "der Schlüsselname darf nicht leer sein",
-      "no_material": "der Node hat kein Schlüsselmaterial zurückgegeben"
+      "name_taken_on": "Auf {node} gibt es bereits einen anderen Schlüssel namens {name}. Zuerst dort entfernen oder umbenennen.",
+      "no_material": "der Node hat kein Schlüsselmaterial zurückgegeben",
+      "not_installed_on": "Schlüssel {name} ist auf diesem Node nicht installiert"
     },
     "explanation": "Ohne TSIG sind Zonentransfers nur über die Absenderadresse geschützt. Der Schlüssel muss auf allen beteiligten Nodes liegen.",
     "field": {
       "algorithm": "Algorithmus",
       "installed_on": "Installiert auf",
+      "key": "Schlüssel",
       "missing_on": "fehlt auf: {nodes}"
     },
     "installed_nowhere": "nirgends",
@@ -4053,10 +4102,13 @@
     },
     "adopt": {
       "action": "Zone übernehmen",
+      "button": "Übernehmen",
       "cluster_required": "Eine übernommene Zone muss einem Cluster zugeordnet werden.",
       "done": "{name} übernommen, zunächst nur beobachtend.",
       "failed": "Die Übernahme ist fehlgeschlagen.",
-      "hint": "Die vorhandene Zone wird zunächst nur beobachtet. Wähle den Cluster, zu dem sie fachlich gehört.",
+      "hint": "Die vorhandene Zone wird zunächst nur beobachtet; auf den Nameservern ändert sich nichts. Den Cluster wählen, zu dem sie gehört. Später übergibt „Mit Zoneforge verwalten“ im Verwalten-Menü der Zone sie an Zoneforge.",
+      "no_matching_cluster": "Kein Cluster hat den Server dieser Zone als Primary. Den Server in einen Cluster aufnehmen (Nodes & Cluster → Cluster bearbeiten); seine eigenen Zonen werden in den Cluster kopiert und dort geprüft.",
+      "primary_mismatch": "Die beschreibbare Kopie dieser Zone liegt nicht auf dem Primary des gewählten Clusters. Stattdessen den Server in den Cluster aufnehmen (Nodes & Cluster → Cluster bearbeiten); seine Zonen werden kopiert und geprüft.",
       "title": "{name} übernehmen"
     },
     "assign": {
@@ -4214,6 +4266,21 @@
       "detected": "Festgestellt",
       "not_removed": "Zoneforge entfernt sie nicht von selbst, weil ein neu aufgesetzter Node und eine beabsichtigte Löschung von hier gleich aussehen.",
       "title": "Diese Zone ist auf ihrem Primary nicht mehr vorhanden."
+    },
+    "mode": {
+      "action_manage": "Mit Zoneforge verwalten",
+      "action_observe": "Nur beobachten",
+      "manage_after": "Records und SOA sind bearbeitbar; Synchronisation und Reparatur schließen die Zone ein.",
+      "manage_now": "Auf den Nameservern ändert sich nichts. „Zonensync neu erzwingen“ gleicht die Secondaries an.",
+      "manage_title": "{zone} mit Zoneforge verwalten",
+      "managed_done": "Die Zone wird jetzt von Zoneforge verwaltet.",
+      "observe_after": "Zoneforge prüft und meldet nur; Records und SOA sind hier nicht änderbar.",
+      "observe_now": "Die Zonendaten auf den Nameservern bleiben unverändert.",
+      "observe_title": "{zone} nur beobachten",
+      "observed_badge": "Nur beobachtet",
+      "observed_done": "Die Zone wird jetzt nur beobachtet.",
+      "observed_title": "Zoneforge beobachtet und meldet diese Zone, ändert sie aber nicht auf den Nameservern.",
+      "right_now": "Sofort"
     },
     "move": {
       "current_cluster_suffix": " – aktuelles Cluster",

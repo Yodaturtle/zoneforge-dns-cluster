@@ -17,7 +17,6 @@ import (
 	"zoneforge/internal/crypto"
 	"zoneforge/internal/db"
 	"zoneforge/internal/dns/normalize"
-	"zoneforge/internal/dns/powerdns"
 	"zoneforge/internal/i18n"
 	"zoneforge/internal/ids"
 	"zoneforge/internal/nodes"
@@ -130,6 +129,24 @@ func (s *Store) InstallOn(ctx context.Context, keyID, nodeID string) error {
 	secret, err := s.keyring.Decrypt(key.secretCiphertext, encryptionContext(key.ID))
 	if err != nil {
 		return fmt.Errorf("%s: %w", i18n.TC(ctx, "tsig.error.decrypt_failed"), err)
+	}
+
+	// Installing is idempotent: a key of the same name with the same secret
+	// counts as installed. A different secret under that name is refused
+	// instead of overwritten, because other zones may rely on it.
+	existing, err := client.FindTSIGKey(ctx, key.Name)
+	if err != nil {
+		return fmt.Errorf("%s: %w", i18n.TC(ctx, "tsig.error.install_failed_on", i18n.P{"node": node.Name}), err)
+	}
+	if existing != nil {
+		full, err := client.TSIGKeySecret(ctx, existing.ID)
+		if err != nil {
+			return fmt.Errorf("%s: %w", i18n.TC(ctx, "tsig.error.install_failed_on", i18n.P{"node": node.Name}), err)
+		}
+		if full.Key != string(secret) || !strings.EqualFold(full.Algorithm, key.Algorithm) {
+			return errors.New(i18n.TC(ctx, "tsig.error.name_taken_on", i18n.P{"node": node.Name, "name": key.Name}))
+		}
+		return s.markInstalled(ctx, key.ID, node.ID)
 	}
 
 	if _, err := client.ImportTSIGKey(ctx, key.Name, key.Algorithm, string(secret)); err != nil {
@@ -257,16 +274,51 @@ func (s *Store) AssignToZone(ctx context.Context, keyID, zoneName, primaryNodeID
 	var problems []string
 	zoneName = normalize.FQDN(zoneName)
 
-	if primary, err := s.nodes.ByID(ctx, primaryNodeID); err == nil {
-		if client, err := s.nodes.Client(primary); err == nil {
-			if err := client.SetZoneMetadata(ctx, zoneName,
-				powerdns.MetaAllowAXFR, []string{key.Name}); err != nil {
-				problems = append(problems, primary.Name+": "+err.Error())
-			}
+	bind := func(node *nodes.Node, primary bool) {
+		client, err := s.nodes.Client(node)
+		if err != nil {
+			problems = append(problems, node.Name+": "+err.Error())
+			return
+		}
+		present, err := client.FindTSIGKey(ctx, key.Name)
+		if err != nil {
+			problems = append(problems, node.Name+": "+err.Error())
+			return
+		}
+		if present == nil {
+			problems = append(problems, node.Name+": "+i18n.TC(ctx, "tsig.error.not_installed_on", i18n.P{"name": key.Name}))
+			return
+		}
+		if primary {
+			err = client.SetZoneTSIG(ctx, zoneName, []string{present.ID}, nil)
+		} else {
+			err = client.SetZoneTSIG(ctx, zoneName, nil, []string{present.ID})
+		}
+		if err != nil {
+			problems = append(problems, node.Name+": "+err.Error())
 		}
 	}
 
+	if primary, err := s.nodes.ByID(ctx, primaryNodeID); err == nil {
+		bind(primary, true)
+	}
 	for _, nodeID := range secondaryNodeIDs {
+		node, err := s.nodes.ByID(ctx, nodeID)
+		if err != nil {
+			continue
+		}
+		bind(node, false)
+	}
+
+	return problems, nil
+}
+
+// ClearZone removes the TSIG bindings of a zone on the given nodes. The keys
+// themselves stay installed.
+func (s *Store) ClearZone(ctx context.Context, zoneName string, nodeIDs []string) []string {
+	var problems []string
+	zoneName = normalize.FQDN(zoneName)
+	for _, nodeID := range nodeIDs {
 		node, err := s.nodes.ByID(ctx, nodeID)
 		if err != nil {
 			continue
@@ -276,13 +328,11 @@ func (s *Store) AssignToZone(ctx context.Context, keyID, zoneName, primaryNodeID
 			problems = append(problems, node.Name+": "+err.Error())
 			continue
 		}
-		if err := client.SetZoneMetadata(ctx, zoneName,
-			powerdns.MetaMasterTSIG, []string{key.Name}); err != nil {
+		if err := client.SetZoneTSIG(ctx, zoneName, []string{}, []string{}); err != nil {
 			problems = append(problems, node.Name+": "+err.Error())
 		}
 	}
-
-	return problems, nil
+	return problems
 }
 
 func isUnique(err error) bool {

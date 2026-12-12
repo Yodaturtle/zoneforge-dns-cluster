@@ -84,5 +84,8 @@
         {busy ? "…" : t("setup.submit")}
       </button>
     </form>
+    {#if auth.instance?.version}
+      <p class="auth-version">{t("app.name_version", { version: auth.instance.version })}</p>
+    {/if}
   </div>
 </div>

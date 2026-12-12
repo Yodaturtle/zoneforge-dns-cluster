@@ -35,7 +35,7 @@
   import { dnssecStatus, observedState, syncStatus } from "$lib/formatting/status";
   import {
     deleteRecord, deleteTXTRecordValue, deleteZone, getZone, listClusters, listRecords,
-    moveToCluster, pushZone, refreshZone, repairMasters, restoreZone,
+    moveToCluster, pushZone, refreshZone, repairMasters, restoreZone, setManagementMode,
   } from "./zones.api";
 
   interface Props {
@@ -81,6 +81,8 @@
   // compare intent and observation unasked on every page load.
   let clusterOpen = $state(false);
   let selectedCluster = $state("");
+  let modeOpen = $state(false);
+  let observedOnly = $derived(!!zone && !zone.remote && zone.management_mode === "observed");
 
 
   async function load() {
@@ -147,7 +149,7 @@
   function openDeepLinkedRecord() {
     if (!editName || !editType || deepLinkAttempted) return;
     deepLinkAttempted = true;
-    if (!canManageZone) {
+    if (!canEditContent) {
       toasts.warn(t("records.error.no_permission"));
       router.go(`/zones/${zoneId}/records`, { replace: true });
       return;
@@ -220,6 +222,8 @@
   let isRemoteZone = $derived(zone?.remote ?? false);
   let remoteAvailable = $derived(!zone?.remote || (!remoteChecking && zone.remote_available !== false && !zone.remote_stale));
   let canManageZone = $derived((zone?.can_manage ?? false) && remoteAvailable);
+  // An observed zone is never written by Zoneforge, so its content is read-only here.
+  let canEditContent = $derived(canManageZone && !observedOnly);
 
   $effect(() => {
     if (!zone?.remote || remoteAvailable) return;
@@ -333,6 +337,9 @@
       {#if sync}
         <StatusBadge label={sync.label} tone={sync.tone} title={sync.detail} />
       {/if}
+      {#if observedOnly}
+        <StatusBadge label={t("zones.mode.observed_badge")} tone="neutral" title={t("zones.mode.observed_title")} />
+      {/if}
       {#if dnssecView}
         <StatusBadge
           label={`DNSSEC ${dnssecView.label}`}
@@ -369,6 +376,9 @@
                 },
                 ...(auth.isAdmin
                   ? [{
+                      label: observedOnly ? t("zones.mode.action_manage") : t("zones.mode.action_observe"),
+                      onselect: () => (modeOpen = true),
+                    }, {
                       label: t("zones.action.assign_cluster"),
                       onselect: () => {
                         selectedCluster = zone?.cluster_id ?? clusters[0]?.id ?? "";
@@ -381,8 +391,10 @@
             {
               label: t("zones.tab.data"),
               items: [
-                { label: t("records.action.insert_template"), onselect: () => (templateInsertOpen = true) },
-                { label: t("zones.action.import"), onselect: () => (importOpen = true) },
+                ...(observedOnly ? [] : [
+                  { label: t("records.action.insert_template"), onselect: () => (templateInsertOpen = true) },
+                  { label: t("zones.action.import"), onselect: () => (importOpen = true) },
+                ]),
                 { label: t("zones.action.export"), onselect: () => download(`/api/v1/zones/${zoneId}/export`) },
               ],
             },
@@ -440,7 +452,7 @@
     {/if}
 
     <div class="zone-overview-grid">
-      <ZoneSummary {zone} {records} canManage={canManageZone} oneditsoa={() => (soaOpen = true)} />
+      <ZoneSummary {zone} {records} canManage={canEditContent} oneditsoa={() => (soaOpen = true)} />
       <ZoneRegistrationSummary {zoneId} zoneName={zone.name} />
     </div>
 
@@ -461,7 +473,7 @@
           ondeletevalue={(rrset, content) => (deletingTXTValue = { rrset, content })}
           oncreate={() => { editing = null; recordModalOpen = true; }}
           onchanged={() => void loadRecords()}
-          canManage={canManageZone ?? false}
+          canManage={canEditContent}
         />
       {/if}
 
@@ -586,7 +598,8 @@
     bind:open={clusterOpen}
     title={t("zones.action.assign_cluster")}
     confirmLabel={t("zones.assign.action")}
-    busy={busy || !selectedCluster || selectedCluster === zone.cluster_id}
+    {busy}
+    disabled={!selectedCluster || selectedCluster === zone.cluster_id}
     facts={[
       [t("common.field.after"), t("zones.move.fact_after")],
       [t("terms.primary"), t("zones.move.fact_primary")],
@@ -619,6 +632,29 @@
   </ConfirmDialog>
 
 
+
+  <ConfirmDialog
+    bind:open={modeOpen}
+    title={observedOnly ? t("zones.mode.manage_title", { zone: zone.name }) : t("zones.mode.observe_title", { zone: zone.name })}
+    confirmLabel={observedOnly ? t("zones.mode.action_manage") : t("zones.mode.action_observe")}
+    {busy}
+    facts={observedOnly ? [
+      [t("common.field.after"), t("zones.mode.manage_after")],
+      [t("zones.mode.right_now"), t("zones.mode.manage_now")],
+    ] : [
+      [t("common.field.after"), t("zones.mode.observe_after")],
+      [t("zones.mode.right_now"), t("zones.mode.observe_now")],
+    ]}
+    onconfirm={() => {
+      const next = observedOnly ? "managed" : "observed";
+      modeOpen = false;
+      void run(async () => {
+        await setManagementMode(zoneId, next);
+        return {};
+      }, next === "managed" ? t("zones.mode.managed_done") : t("zones.mode.observed_done"));
+    }}
+    oncancel={() => (modeOpen = false)}
+  />
 
   <RecordTemplateInsertModal
     bind:open={templateInsertOpen}

@@ -229,7 +229,7 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (*Session, string, e
 	// attacker without the password learns nothing about the factor.
 	if user.TOTPEnabled {
 		if strings.TrimSpace(in.Code) == "" {
-			s.recordLogin(ctx, username, user.ID, "failure", "second factor missing", in)
+			s.recordLogin(ctx, username, user.ID, "challenge", "second factor requested", in)
 			return nil, "", ErrTOTPRequired
 		}
 
@@ -507,6 +507,13 @@ func authLogEntry(username, result, reason string, in LoginInput) authlog.Entry 
 		}
 		return entry
 	}
+	if result == "challenge" {
+		// The password was right and the form asks for the code next. That is
+		// a normal step of every sign-in with a second factor, not a failure a
+		// tool such as fail2ban should count.
+		entry.Event, entry.Reason = authlog.MFARequired, "second_factor_missing"
+		return entry
+	}
 	entry.Event = authlog.AuthFailed
 	switch reason {
 	case "locked out":
@@ -519,8 +526,6 @@ func authLogEntry(username, result, reason string, in LoginInput) authlog.Entry 
 		entry.Reason = "account_disabled"
 	case "local login not permitted for this account":
 		entry.Reason = "local_login_not_permitted"
-	case "second factor missing":
-		entry.Event, entry.Reason = authlog.MFAFailed, "second_factor_missing"
 	case "wrong second factor":
 		entry.Event, entry.Reason = authlog.MFAFailed, "wrong_second_factor"
 	default:

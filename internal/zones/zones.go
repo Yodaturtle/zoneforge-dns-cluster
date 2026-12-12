@@ -268,6 +268,18 @@ func (s *Store) SetCluster(ctx context.Context, id, clusterID string) (*Zone, er
 	return s.ByID(ctx, id)
 }
 
+// SetDNSSECState stores the signing state last seen for a zone, so lists can
+// show it without asking the primary.
+func (s *Store) SetDNSSECState(ctx context.Context, id, state string) error {
+	if state == "" {
+		return nil
+	}
+	_, err := s.db.ExecContext(ctx,
+		"UPDATE zones SET dnssec_state = ?, updated_at = ? WHERE id = ? AND dnssec_state <> ?",
+		state, db.Now(), id, state)
+	return err
+}
+
 func (s *Store) SetManagementMode(ctx context.Context, id, mode string) error {
 	if mode != ModeManaged && mode != ModeObserved {
 		return fmt.Errorf("unknown management mode %q", mode)

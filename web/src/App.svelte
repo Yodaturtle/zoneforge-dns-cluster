@@ -86,7 +86,7 @@
       case "zone-record": return t("page_title.record_edit");
       case "infrastructure": {
         const label = route.params.tab === "clusters"
-          ? t("terms.cluster")
+          ? t("terms.clusters")
           : route.params.tab === "certificates"
             ? t("infrastructure.tab.api_security")
             : route.params.tab === "nodes"
@@ -113,6 +113,7 @@
           overview: t("nav.overview"),
           incoming: t("connections.tab.incoming"),
           outgoing: t("connections.tab.outgoing"),
+          acme: t("connections.tab.acme"),
         };
         return route.params.tab ? t("page_title.connections_tab", { tab: labels[route.params.tab] ?? route.params.tab }) : t("nav.connections");
       }

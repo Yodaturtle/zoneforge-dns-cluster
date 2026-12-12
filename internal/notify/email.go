@@ -191,6 +191,7 @@ func (s *Service) ListEmailTargets(ctx context.Context) ([]EmailTarget, error) {
 		if err := json.Unmarshal([]byte(recipientsJSON), &target.Recipients); err != nil {
 			return nil, err
 		}
+		target.Events = []string{}
 		if strings.TrimSpace(events) != "" {
 			target.Events = strings.Split(events, ",")
 		}
@@ -260,6 +261,7 @@ func (s *Service) emailTarget(ctx context.Context, id string) (EmailTarget, erro
 	if err := json.Unmarshal([]byte(recipientsJSON), &target.Recipients); err != nil {
 		return EmailTarget{}, err
 	}
+	target.Events = []string{}
 	if strings.TrimSpace(events) != "" {
 		target.Events = strings.Split(events, ",")
 	}
