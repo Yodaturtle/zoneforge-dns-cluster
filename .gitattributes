@@ -1,0 +1,6 @@
+# Line endings are the same on every operating system.
+* text=auto eol=lf
+
+# Binary files are never converted.
+*.png binary
+*.ico binary

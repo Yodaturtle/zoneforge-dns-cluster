@@ -1,0 +1,70 @@
+# Build context hygiene.
+#
+# Two goals:
+#   1. keep the context small and the build reproducible
+#   2. make it impossible to accidentally bake a secret into the image
+
+# --- version control / tooling -------------------------------------------
+.git
+.git/**
+.gitignore
+.github
+.gitlab-ci.yml
+.editorconfig
+.vscode
+.idea
+
+# --- dependencies and build output that must be produced inside the build -
+node_modules
+web/node_modules
+web/dist
+web/.svelte-kit
+web/.vite
+dist
+bin
+out
+
+# --- secrets: never part of an image -------------------------------------
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+secrets
+secrets/**
+**/*_secret
+**/*_master_key
+
+# --- local runtime artefacts ---------------------------------------------
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+tmp
+.tmp
+*.log
+
+# --- test material not needed in the image ---------------------------------
+# Tests run before delivery in the development environment, never in the
+# image build. Excluding them here keeps them out of the build context.
+**/*_test.go
+**/testdata
+tests
+coverage
+playwright-report
+test-results
+
+# --- container files themselves ------------------------------------------
+Dockerfile
+.dockerignore
+compose.yml
+compose.*.yml
+
+# --- OS noise -------------------------------------------------------------
+.DS_Store
+Thumbs.db
+
+# The VERSION file must stay in the context - it is the version truth
+# read during the Go build. Do not add it here.

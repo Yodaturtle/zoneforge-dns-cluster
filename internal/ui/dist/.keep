@@ -1,0 +1,2 @@
+Placeholder. The image build writes the web interface here (web-build stage); Go embeds it.
+Without it the server answers with a notice that the interface was not built; the API still works.

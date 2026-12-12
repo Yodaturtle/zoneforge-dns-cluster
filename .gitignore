@@ -1,0 +1,26 @@
+# build output
+/bin/
+/out/
+/zoneforge
+
+# local runtime data
+*.db
+*.db-wal
+*.db-shm
+
+# secrets never belong in the repository
+.env
+*.pem
+*.key
+**/*_master_key
+**/*_secret
+
+# frontend build output
+web/node_modules/
+web/dist/
+internal/ui/assets/*.map
+
+# editors / OS
+.idea/
+.vscode/
+.DS_Store

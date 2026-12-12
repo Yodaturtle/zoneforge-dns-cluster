@@ -1,0 +1,52 @@
+# Zoneforge – example Compose file.
+#
+# Copy it as compose.yml, set ZONEFORGE_PUBLIC_URL and create the master key
+# (see README). TLS is terminated by your reverse proxy; Zoneforge itself
+# serves plain HTTP on port 8080 inside the container.
+
+services:
+  zoneforge:
+    # For production, replace "latest" with the version of a release.
+    image: ghcr.io/yodaturtle/zoneforge-dns-cluster:latest
+    # To build from source instead, remove the image line above and use:
+    # build: .
+    restart: unless-stopped
+
+    environment:
+      # Address of the interface as users reach it (required).
+      ZONEFORGE_PUBLIC_URL: "https://zoneforge.example.org"
+      # Address of your reverse proxy as Zoneforge sees it. Only from there
+      # forwarded client addresses are accepted.
+      # ZONEFORGE_TRUSTED_PROXIES: "192.0.2.10"
+      # Private targets that webhooks, connections to other instances and the
+      # identity provider may reach. Everything else in private address
+      # ranges stays blocked. PowerDNS nodes do not need an entry.
+      # ZONEFORGE_PRIVATE_TARGETS: "id.internal.example,192.0.2.0/24"
+      # Separate sign-in log for tools such as fail2ban.
+      # ZONEFORGE_AUTH_LOG_FILE: "/var/lib/zoneforge/auth.log"
+
+    secrets:
+      - zoneforge_master_key
+
+    volumes:
+      - zoneforge-data:/var/lib/zoneforge
+
+    # Reachable from the Docker host only; point your reverse proxy at
+    # 127.0.0.1:8080. If the proxy runs as a container, remove "ports" and
+    # put both containers into a shared network instead.
+    ports:
+      - "127.0.0.1:8080:8080"
+
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+secrets:
+  zoneforge_master_key:
+    # 64 hexadecimal characters, readable by user 65532 (see README).
+    file: ./secrets/zoneforge_master_key
+
+volumes:
+  zoneforge-data:

@@ -1,0 +1,3 @@
+-- SQLite cannot drop a column on every supported legacy version without a
+-- table rebuild. Production migrations are forward-only; this file documents
+-- the intentional non-destructive rollback boundary.
